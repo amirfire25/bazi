@@ -17,7 +17,7 @@ from telegram.ext import (
 # CONFIG
 # =========================
 
-TOKEN = "PASTE_NEW_BOT_TOKEN_HERE"
+TOKEN = "9169969077:AAFJLO0MXznbVS4Ne0KFWXZLzn8U80b3aOQ"
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
