@@ -2,7 +2,11 @@
 import logging
 from html import escape
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import (
+    Update,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+)
 from telegram.constants import ParseMode
 from telegram.ext import (
     Application,
@@ -17,6 +21,7 @@ from telegram.ext import (
 # CONFIG
 # =========================
 
+# توکن جدید ربات را اینجا قرار بده
 TOKEN = "9169969077:AAFJLO0MXznbVS4Ne0KFWXZLzn8U80b3aOQ"
 
 logging.basicConfig(
@@ -100,6 +105,7 @@ def game_menu():
 
     return InlineKeyboardMarkup(keyboard)
 
+
 # =========================
 # START
 # =========================
@@ -112,6 +118,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "برای شروع بازی داخل گروه دستور زیر رو بفرست:\n\n"
         "/game"
     )
+
 
 # =========================
 # START GAME
@@ -140,6 +147,7 @@ async def game_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         reply_markup=game_menu()
     )
 
+
 # =========================
 # SELECT GAME
 # =========================
@@ -147,14 +155,18 @@ async def game_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     query = update.callback_query
-    await query.answer()
 
-    if not query.data.startswith("game_"):
+    if not query:
+        return
+
+    if not query.data or not query.data.startswith("game_"):
+        await query.answer()
         return
 
     chat = query.message.chat
 
     if chat.type not in ("group", "supergroup"):
+        await query.answer()
         return
 
     pending = context.application.bot_data.setdefault(
@@ -171,7 +183,10 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
     key = query.data.replace("game_", "", 1)
 
     if key not in GAMES:
+        await query.answer()
         return
+
+    await query.answer()
 
     mode = GAMES[key]
 
@@ -190,11 +205,12 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🟢 بازی {mode['name']} شروع شد!\n\n"
         f"🎮 نوع بازی: {mode['emoji']} {mode['name']}\n"
         f"🏆 شرط برد: {mode['rule']}\n\n"
-        "📨 حالا همه اعضا می‌تونن هم‌زمان بازی رو ارسال کنن.\n\n"
+        "📨 حالا همه اعضا می‌تونن بازی مربوطه رو ارسال کنن.\n\n"
         "🥇 اولین نفری که شرط برد رو انجام بده برنده می‌شه!\n\n"
         "برای توقف بازی:\n"
         "/endgame"
     )
+
 
 # =========================
 # DICE HANDLER
@@ -225,7 +241,6 @@ async def handle_dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     mode = GAMES[game["mode"]]
-
     dice = message.dice
 
     # بررسی نوع ایموجی
@@ -236,8 +251,7 @@ async def handle_dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not mode["win"](dice.value):
         return
 
-    # بستن بازی قبل از اعلام برنده
-    game["active"] = False
+    # بستن بازی
     games.pop(chat.id, None)
 
     # اعلام برنده
@@ -250,6 +264,7 @@ async def handle_dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
         parse_mode=ParseMode.HTML
     )
 
+
 # =========================
 # END GAME
 # =========================
@@ -258,7 +273,7 @@ async def end_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     chat = update.effective_chat
 
-    if chat.type not in ("group", "supergroup"):
+    if not chat or chat.type not in ("group", "supergroup"):
         return
 
     try:
@@ -295,6 +310,7 @@ async def end_game(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "⏹ بازی متوقف شد!"
     )
 
+
 # =========================
 # ERROR HANDLER
 # =========================
@@ -307,27 +323,26 @@ async def error_handler(update, context):
         exc_info=context.error
     )
 
+
 # =========================
 # MAIN
 # =========================
 
 def main():
 
-    if not TOKEN or TOKEN == "9169969077:AAFJLO0MXznbVS4Ne0KFWXZLzn8U80b3aOQ":
-        raise ValueError("توکن ربات را داخل کد قرار بده.")
+    if not TOKEN or TOKEN == "توکن_جدید_ربات_اینجا":
+        raise ValueError("توکن ربات را در قسمت CONFIG قرار بده.")
 
     app = Application.builder().token(TOKEN).build()
 
     app.add_handler(CommandHandler("start", start))
-
     app.add_handler(CommandHandler("game", game_command))
-
     app.add_handler(CommandHandler("endgame", end_game))
 
     app.add_handler(CallbackQueryHandler(buttons))
 
     app.add_handler(
-        MessageHandler(filters.ALL, handle_dice)
+        MessageHandler(filters.Dice.ALL, handle_dice)
     )
 
     app.add_error_handler(error_handler)
@@ -337,6 +352,7 @@ def main():
     app.run_polling(
         allowed_updates=Update.ALL_TYPES
     )
+
 
 if __name__ == "__main__":
     main()
