@@ -313,7 +313,7 @@ async def error_handler(update, context):
 
 def main():
 
-    if not TOKEN or TOKEN == "PASTE_NEW_BOT_TOKEN_HERE":
+    if not TOKEN or TOKEN == "9169969077:AAFJLO0MXznbVS4Ne0KFWXZLzn8U80b3aOQ":
         raise ValueError("توکن ربات را داخل کد قرار بده.")
 
     app = Application.builder().token(TOKEN).build()
